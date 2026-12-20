@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>alpha: math solutions, step by step</title>
+<meta name="description" content="alpha solves math problems and shows every step. Type a problem or add a photo and get a clear solution in your browser.">
+<meta name="theme-color" content="#eff9ed">
+<link rel="icon" type="image/svg+xml" href="logo/alpha-mark.svg">
+<link rel="apple-touch-icon" href="logo/alpha-mark.png">
+<link rel="stylesheet" href="lib/lexend.css">
+<link rel="stylesheet" href="lib/katex/katex.min.css">
+<style>
+  :root { color-scheme: light; --mint:#e4f7e3; --leaf:#1f7a45; --ink:#103524; --lime:#c6ee7c; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0;
+    min-height:100vh;
+    color:var(--ink);
+    background-color:#eff9ed;
+    background-image:
+      linear-gradient(rgba(31,122,69,.13) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(31,122,69,.13) 1px, transparent 1px),
+      linear-gradient(rgba(31,122,69,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(31,122,69,.045) 1px, transparent 1px);
+    background-size:40px 40px, 40px 40px, 8px 8px, 8px 8px;
+    font:17px/1.65 Lexend, system-ui, sans-serif;
+  }
+  main { max-width:900px; margin:0 auto; padding:24px 20px 80px; text-align:center; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .brand { font-weight:600; font-size:1.3rem; text-align:left; }
+  #authButton { padding:9px 18px; border-radius:999px; background:var(--leaf); color:#fff; font-size:.9rem; font-weight:600; box-shadow:0 3px 0 #14552f; }
+  #authButton:active { transform:translateY(2px); box-shadow:0 1px 0 #14552f; }
+  .modal-backdrop { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(8,35,21,.55); }
+  .modal-backdrop.open { display:flex; }
+  .auth-modal { width:min(100%,420px); padding:28px; border:1px solid rgba(31,122,69,.25); border-radius:24px; background:#f8fff6; box-shadow:0 20px 70px rgba(0,0,0,.22); text-align:left; }
+  .auth-modal h2 { margin:0 0 6px; font-size:1.5rem; }
+  .auth-modal p { margin:0 0 18px; font-size:.9rem; color:#42634e; }
+  .auth-modal label { display:block; margin:12px 0 5px; font-size:.9rem; font-weight:600; }
+  .auth-modal input { width:100%; max-width:none; padding:12px 14px; border:1px solid #b7d6bd; border-radius:12px; background:#fff; }
+  .auth-actions { display:flex; gap:10px; margin-top:18px; }
+  .auth-actions button { flex:1; padding:11px 12px; border-radius:12px; background:var(--leaf); color:#fff; font-weight:600; }
+  .auth-actions button.secondary { background:#e1f1df; color:var(--ink); }
+  #authNote { min-height:20px; margin-top:12px; color:#9a4a1c; font-size:.82rem; }
+  .auth-footnote { margin-top:12px !important; font-size:.75rem !important; }
+  details { text-align:right; font-size:.85rem; }
+  h1 { font-size:1rem; font-weight:400; margin:9vh 0 0; }
+  textarea { width:100%; min-height:150px; margin-top:10px; border:0; border-bottom:4px solid var(--ink); background:transparent; color:inherit; text-align:center; resize:vertical; font:600 clamp(1.6rem,5vw,3rem)/1.35 Lexend, system-ui, sans-serif; }
+  textarea::placeholder { color:#103524a6; }
+  input { font:inherit; max-width:100%; }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; }
+  .row { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:16px 0; }
+  .key { width:48px; height:48px; border-radius:50% 50% 50% 8px; background:#fff; font-size:1.2rem; }
+  .chip { background:none; text-decoration:underline; }
+  #go { display:block; width:120px; height:120px; margin:22px auto 8px; border-radius:50%; background:var(--lime); border:4px solid var(--ink); box-shadow:0 8px 0 var(--ink); font-size:4rem; line-height:1; }
+  #go:active { transform:translateY(8px); box-shadow:none; }
+  #go:disabled { animation:spin 1.2s linear infinite; cursor:wait; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { #go:disabled { animation:none; opacity:.6; } }
+  :focus-visible { outline:3px solid var(--leaf); outline-offset:3px; }
+  #preview { max-width:100%; max-height:240px; border-radius:24px; }
+  #out { text-align:left; margin:36px 0 0 10px; padding-left:30px; border-left:6px solid var(--leaf); overflow-wrap:anywhere; }
+  #out:empty { display:none; }
+  #out h2 { position:relative; font-size:1.3rem; }
+  #out h2::before { content:""; position:absolute; left:-46px; top:3px; width:26px; height:26px; background:var(--lime); border:3px solid var(--leaf); border-radius:50% 0; }
+  #out ol { padding:0; list-style-position:inside; }
+  #out li { background:#fff; border-radius:8px 28px; padding:14px 18px; margin:12px 0; overflow-x:auto; }
+
+  .brand { display:flex; align-items:center; gap:10px; font-size:1.7rem; letter-spacing:-.03em; }
+  .mark { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--lime); border:3px solid var(--ink); font-size:1.1rem; line-height:1; }
+  h1 { margin-top:8vh; font-size:clamp(1.1rem,3vw,1.4rem); font-weight:600; }
+  textarea { padding:8px; transition:border-color .15s; }
+  textarea:focus { outline:none; border-bottom-color:var(--leaf); }
+  .key { border:2px solid var(--ink); box-shadow:0 3px 0 var(--ink); transition:transform .08s, box-shadow .08s; }
+  .key:active { transform:translateY(3px); box-shadow:none; }
+  .chip { padding:4px 12px; border-radius:999px; background:#fff; border:1px solid #b7d6bd; text-decoration:none; font-size:.9rem; }
+  .chip:hover { background:var(--lime); }
+  .hint { font-size:.9rem; color:#42634e; }
+  #status { min-height:1.65em; color:#42634e; font-size:.9rem; }
+  #out li::marker { font-weight:600; color:var(--leaf); }
+  #out h2:last-of-type + p { display:inline-block; max-width:100%; overflow-x:auto; padding:10px 22px; background:var(--lime); border:3px solid var(--ink); border-radius:8px 28px; box-shadow:0 4px 0 var(--ink); }
+  @media (max-width:520px) { main { padding:16px 14px 60px; } #authButton { padding:8px 14px; } .brand { font-size:1.4rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div class="brand"><svg class="logo" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#c6ee7c" stroke="#103524" stroke-width="4"/>
+<g transform="translate(-2 0)" fill="none" stroke="#103524" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="M43 24 C37 19 19 19 19 33 C19 47 36 47 43 37"/><path d="M43 23 L43 38 C43 43 47 44 51 41"/></g></svg>alpha</div>
+    <button id="authButton" type="button">Sign in / Sign up</button>
+  </header>
+  <h1>What are we solving today?</h1>
+  <textarea id="q" aria-label="Your math question" placeholder="Type your problem here"></textarea>
+  <div class="row"><button class="key" data-s="√" aria-label="Insert square root">√</button><button class="key" data-s="x²" aria-label="Insert squared">x²</button><button class="key" data-s="π" aria-label="Insert pi">π</button><button class="key" data-s="÷" aria-label="Insert divide">÷</button><button class="key" data-s="×" aria-label="Insert times">×</button><button class="key" data-s="∫" aria-label="Insert integral">∫</button><button class="key" data-s="θ" aria-label="Insert theta">θ</button><button class="key" data-s="^" aria-label="Insert power">^</button><button class="key" data-s="(" aria-label="Insert open bracket">(</button><button class="key" data-s=")" aria-label="Insert close bracket">)</button></div>
+  <button id="go" aria-label="Solve">=</button>
+  <div class="hint">Press <b>=</b> or Ctrl + Enter to solve. Free, no API key.</div>
+  <div class="row"><label>📷 Or snap it: <input type="file" id="file" accept="image/*"></label></div>
+  <div class="row">Try:<button class="chip" data-q="Solve x^2 - 5x + 6 = 0">a quadratic</button><button class="chip" data-q="Differentiate x^3 sin(x)">a derivative</button><button class="chip" data-q="Integrate x^2 + 3x">an integral</button><button class="chip" data-q="(12 + 8) / 4 * 3">arithmetic</button></div>
+  <img id="preview" alt="Your uploaded problem" hidden>
+  <p id="status" role="status" aria-live="polite"></p>
+  <article id="out"></article>
+  <p><small>Answers come from a math engine that runs in your browser. Check important work.</small></p>
+</main>
+
+<div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <section class="auth-modal">
+    <h2 id="authTitle">Welcome to alpha</h2>
+    <p id="authSubtitle">Sign in or create an account to continue solving questions.</p>
+    <form id="authForm">
+      <label for="authEmail">Email address</label>
+      <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+      <label for="authPassword">Password</label>
+      <input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required>
+      <div class="auth-actions">
+        <button type="submit" id="authSubmit">Sign in</button>
+        <button type="button" class="secondary" id="authSwitch">Create account</button>
+      </div>
+    </form>
+    <div id="authNote" role="status"></div>
+    <p class="auth-footnote">Demo sign-in interface: connect an authentication service (such as Firebase or Supabase) before using real accounts. This local demo does not securely verify passwords.</p>
+  </section>
+</div>
+
+<script src="lib/marked.min.js"></script>
+<script src="lib/purify.min.js"></script>
+<script src="lib/katex/katex.min.js"></script>
+<script src="lib/math.js"></script>
+<script src="lib/nerdamer.core.js"></script>
+<script src="lib/Algebra.js"></script>
+<script src="lib/Calculus.js"></script>
+<script src="lib/Solve.js"></script>
+<script src="lib/tesseract.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let imageFile = null;
+let successfulSolves = 0;
+let pendingSolve = false;
+let authMode = "signin";
+let signedInEmail = sessionStorage.getItem("alpha_demo_email") || "";
+
+function updateAuthButton() {
+  $("authButton").textContent = signedInEmail ? "Sign out" : "Sign in / Sign up";
+}
+function openAuthModal() {
+  $("authModal").classList.add("open");
+  $("authNote").textContent = "";
+  $("authEmail").focus();
+}
+function closeAuthModal() {
+  $("authModal").classList.remove("open");
+}
+function setAuthMode(mode) {
+  authMode = mode;
+  $("authTitle").textContent = mode === "signin" ? "Welcome back" : "Create your account";
+  $("authSubtitle").textContent = mode === "signin" ? "Sign in to continue solving questions." : "Create an account to continue with alpha.";
+  $("authSubmit").textContent = mode === "signin" ? "Sign in" : "Create account";
+  $("authSwitch").textContent = mode === "signin" ? "Create account" : "I have an account";
+  $("authPassword").autocomplete = mode === "signin" ? "current-password" : "new-password";
+  $("authNote").textContent = "";
+}
+$("authButton").onclick = () => {
+  if (signedInEmail) {
+    signedInEmail = "";
+    sessionStorage.removeItem("alpha_demo_email");
+    updateAuthButton();
+    $("status").textContent = "You have signed out.";
+  } else {
+    setAuthMode("signin");
+    openAuthModal();
+  }
+};
+$("authSwitch").onclick = () => setAuthMode(authMode === "signin" ? "signup" : "signin");
+$("authForm").onsubmit = e => {
+  e.preventDefault();
+  const email = $("authEmail").value.trim();
+  const password = $("authPassword").value;
+  if (!email || password.length < 6) {
+    $("authNote").textContent = "Enter a valid email and a password with at least 6 characters.";
+    return;
+  }
+  // Front-end demo session only; replace with real server-side authentication.
+  signedInEmail = email;
+  sessionStorage.setItem("alpha_demo_email", email);
+  updateAuthButton();
+  closeAuthModal();
+  $("status").textContent = "Demo session started. You can continue solving.";
+  if (pendingSolve) {
+    pendingSolve = false;
+    runSolve();
+  }
+};
+$("authModal").addEventListener("click", e => {
+  if (e.target === $("authModal")) closeAuthModal();
+});
+updateAuthButton();
+
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+  $("q").value = b.dataset.q;
+  $("q").focus();
+});
+
+document.querySelectorAll(".key").forEach(b => b.onclick = () => {
+  const q = $("q");
+  const value = b.textContent === "x²" ? "^2" : b.textContent;
+  q.setRangeText(value, q.selectionStart, q.selectionEnd, "end");
+  q.focus();
+});
+
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("go").click(); }
+});
+
+$("file").onchange = async e => {
+  imageFile = e.target.files[0] || null;
+  $("preview").hidden = true;
+  if (!imageFile) return;
+  const url = URL.createObjectURL(imageFile);
+  $("preview").src = url;
+  $("preview").hidden = false;
+  $("status").textContent = "Image ready. Text will be read in your browser when you press =.";
+};
+
+function render(text) {
+  const math = [];
+  const safe = text.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$/g,
+    m => `@@M${math.push(m) - 1}@@`);
+  return DOMPurify.sanitize(marked.parse(safe)).replace(/@@M(\d+)@@/g, (_, i) => {
+    const m = math[i];
+    const display = m.startsWith("$$") || m.startsWith("\\[");
+    const size = m.startsWith("$") && !m.startsWith("$$") ? 1 : 2;
+    return katex.renderToString(m.slice(size, -size), { displayMode: display, throwOnError: false });
+  });
+}
+
+function normalize(s) {
+  return s.trim()
+    .replace(/[×·]/g, "*").replace(/[÷]/g, "/")
+    .replace(/[−–]/g, "-").replace(/π/g, "pi")
+    .replace(/√\s*\(/g, "sqrt(").replace(/√\s*([0-9.]+)/g, "sqrt($1)")
+    .replace(/\bsquared\b/gi, "^2").replace(/\bcubed\b/gi, "^3")
+    .replace(/\s+/g, " ");
+}
+
+function solveLocally(raw) {
+  let q = normalize(raw);
+  const lower = q.toLowerCase();
+  const lines = [`## Problem\n${raw}`, "## Solution"];
+
+  // Identify the requested operation and isolate its mathematical expression.
+  const derivative = /\b(differentiate|derivative|derive)\b/i.test(q);
+  const integral = /\b(integrate|integral)\b/i.test(q);
+  const equationRequest = /\b(solve|find the roots?|find x)\b/i.test(q);
+
+  if (derivative || integral) {
+    q = q.replace(/\b(please\s+)?(differentiate|derive|derivative of|find the derivative of|integrate|integration of|integral of|find the integral of)\b/ig, "").trim();
+    q = q.replace(/^of\s+/i, "").replace(/\s+with respect to x$/i, "").trim();
+    if (!q) throw new Error("Please enter the expression to differentiate or integrate.");
+    const result = derivative ? nerdamer.diff(q, "x").toString() : nerdamer.integrate(q, "x").toString();
+    const verb = derivative ? "Differentiate" : "Integrate";
+    lines.push(`1. **Rule:** Apply symbolic ${derivative ? "differentiation" : "integration"} with respect to $x$.`);
+    lines.push(`2. **Working:** ${verb} $${q}$ with respect to $x$.`);
+    lines.push(`3. **Result:** $${result}$`);
+    lines.push("\n## Check\nThe expression was processed symbolically. For an indefinite integral, the constant of integration is understood.");
+    lines.push(`\n## Answer\n$${result}${integral ? " + C" : ""}$`);
+    return lines.join("\n\n");
+  }
+
+  // Extract an equation even when wrapped in a natural-language instruction.
+  const eqMatch = q.match(/([0-9a-zA-Z_().+\-*/^ ]+\s*=\s*[0-9a-zA-Z_().+\-*/^ ]+)/);
+  if (eqMatch && (equationRequest || eqMatch[0].includes("="))) {
+    const equation = eqMatch[0].replace(/[?.]+$/, "").trim();
+    const sides = equation.split("=");
+    if (sides.length !== 2) throw new Error("Please enter one equation at a time.");
+    const variableMatch = equation.match(/[a-zA-Z]/g);
+    const variable = variableMatch ? [...new Set(variableMatch)].filter(v => !["e"].includes(v.toLowerCase()))[0] || "x" : "x";
+    const solutions = nerdamer.solve(equation.replace("=", "-(") + ")", variable);
+    const result = solutions.toString();
+    lines.push(`1. **Rule:** Move all terms to one side and solve the resulting equation for $${variable}$.`);
+    lines.push(`2. **Working:** $${sides[0].trim()} = ${sides[1].trim()}$`);
+    lines.push(`3. **Solve:** $${result}$`);
+    lines.push("\n## Check\nSubstitute each solution into the original equation to verify that both sides are equal.");
+    lines.push(`\n## Answer\n$${variable} = ${result}$`);
+    return lines.join("\n\n");
+  }
+
+  // Plain numerical/algebraic expression.
+  q = q.replace(/^(what is|calculate|evaluate|simplify)\s+/i, "").replace(/[?]$/, "").trim();
+  if (!q) throw new Error("Type a math expression or a supported instruction.");
+  const value = math.evaluate(q);
+  const formatted = typeof value === "number" ? math.format(value, {precision: 14}) : String(value);
+  lines.push("1. **Rule:** Evaluate the expression using standard arithmetic order of operations.");
+  lines.push(`2. **Working:** $${q}$`);
+  lines.push(`3. **Calculation:** $${formatted}$`);
+  lines.push("\n## Check\nThe expression was evaluated by the browser's math engine.");
+  lines.push(`\n## Answer\n$${formatted}$`);
+  return lines.join("\n\n");
+}
+
+$("go").onclick = () => {
+  if (successfulSolves >= 1 && !signedInEmail) {
+    pendingSolve = true;
+    setAuthMode("signin");
+    openAuthModal();
+    $("status").textContent = "Sign in or create an account to solve another question.";
+    return;
+  }
+  runSolve();
+};
+
+async function runSolve() {
+  let question = $("q").value.trim();
+  if (!question && !imageFile) {
+    $("status").textContent = "Type a question or add a photo.";
+    return;
+  }
+  $("go").disabled = true;
+  $("out").innerHTML = "";
+  $("status").textContent = "Working it out…";
+  try {
+    if (imageFile) {
+      $("status").textContent = "Reading the photo in your browser…";
+      const result = await Tesseract.recognize(imageFile, "eng", {
+        workerPath: new URL("lib/worker.min.js", location.href).href,
+        corePath: new URL("lib/tesseract-core/", location.href).href,
+        langPath: new URL("lib/tesseract-lang/", location.href).href,
+        logger: m => {
+          if (m.status === "recognizing text") {
+            $("status").textContent = `Reading photo… ${Math.round((m.progress || 0) * 100)}%`;
+          }
+        }
+      });
+      const recognized = (result.data.text || "").trim();
+      if (!recognized) throw new Error("I couldn't read any text in that photo. Try a clearer, well-lit image or type the problem.");
+      question = question ? `${question}\n\n${recognized}` : recognized;
+    }
+    if (!window.math || !window.nerdamer) {
+      throw new Error("A math library could not be loaded. Check your internet connection and reload this page.");
+    }
+    const answer = solveLocally(question);
+    $("out").innerHTML = render(answer);
+    successfulSolves += 1;
+    $("status").textContent = imageFile ? "Solved using text recognized from your photo." : "Solved in your browser. No API key used.";
+  } catch (err) {
+    $("status").textContent = err.message || "Something went wrong. Check the expression and try again.";
+  } finally {
+    $("go").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
